@@ -1,0 +1,17 @@
+## Interface: 16001, 11509, 20506, 38002, 50504
+## Title: KeepBug
+## Notes: Catches every addon's Lua errors and blocked actions from the first moment the game loads addons, and lists them. The spider on the minimap turns red when something is caught. /bug to see the list.
+## Author: farthing
+## X-License: MIT
+## Version: 0.3.0
+## IconTexture: Interface\AddOns\!KeepBug\Media\Icon
+## SavedVariables: KeepBugDB
+## AddonCompartmentFunc: KeepBug_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: KeepBug_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: KeepBug_OnAddonCompartmentLeave
+
+Grabber.lua
+Look.lua
+Sack.lua
+Minimap.lua
+Chat.lua
