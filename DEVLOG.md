@@ -4,6 +4,37 @@ Newest state first. Read this before working on the addon.
 
 ## RESUME HERE
 
+**0.3.1 (2026-12-15): the window is sized with the right mouse button; the spider at
+128 x 128. Tested offline only (3 test files), UNSEEN in the game.** The owner: "alllllll
+windows to be scalable like any other window by just right click dragging the window" (said of
+Keepnet and Keepbag; KeepBug's one window does the same).
+
+- `P.Scalable`, `P.ScaleInPlace` at the foot of `Look.lua` (the same code as Keepnet's and
+  Keepbag's).
+- **The gesture** (my reading of "scalable like any other window by just right click dragging
+  the window", not confirmed by the owner): the RIGHT mouse button held on the window's own
+  background and dragged. To the right or down is bigger, to the left or up smaller; 400 of
+  travel (in the interface's measure) is one whole size, so a short drag is a fine change. The
+  window's top left corner stays where it is. The size is rounded to whole percents. The left
+  button still moves the window. Anything inside the window that takes the mouse itself (an
+  item, a button, a list, a slider) keeps its own right click, so the places to hold are the
+  title, the edges and the bare parts: the same places the window can be moved by.
+- **Not in combat**: nothing starts, and a sizing under way ends, when combat begins.
+- **If the button is let go somewhere the window never hears of**, the next look at the
+  pointer (every frame, by one hidden frame shared by all windows) sees the button is up and
+  ends it.
+- The size is kept in `KeepBugDB.scale` (0.6 to 1.6) when the button is let go; `/bug size`
+  forgets it. `tests\test_size.lua` (17 checks).
+- **To see in the game:** `/bug`, right-drag the window's bare top: bigger and smaller, corner
+  fixed; `/reload`: the size is kept; `/bug size`: 100% again.
+- The icons are `Media\Icon.blp` and `IconCaught.blp` now: the game's own picture format,
+  128 dots across with averaged smaller copies down to 1, so the game has a smooth picture
+  for every size it draws (`write_blp` in `tools\make_art.py`; Keepnet's devlog, 1.2.38, has
+  how this was found and what is not known until it is seen in the game: that the client
+  reads the file, and that it draws from the smaller copies).
+- `tools\check_clients.py` is the
+  one that follows each client's own TOC files (the same file as in Keepnet and Keepbag).
+
 **0.3.0 (2026-12-15): KeepBug is a project of its own.** The owner: "keepbug should also [be]
 a separate entry to keepui, i want to push the three addons to forever and classic (all
 variants) soon. so keepbag, keepnet, keepbug all should be ready for that ... keepui needs

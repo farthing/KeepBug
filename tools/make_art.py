@@ -1,13 +1,13 @@
-"""Draws KeepBug's icon into !KeepBug\\Media as 64x64 TGA pictures.
+"""Draws KeepBug's icon into !KeepBug\\Media as 128x128 TGA pictures (64x64 until 0.3.1).
 
     python tools\\make_art.py                       (any Python 3 does)
     python tools\\make_art.py --preview <folder>
     python tools\\make_art.py --logo                media\\logo.png, 400x400, for a project page
 
-  Icon.tga        the addon: the addon list, the minimap button, the addon menu. A spider on
+  Icon.blp        the addon: the addon list, the minimap button, the addon menu. A spider on
                   its thread, in the colours of Keepnet's and Keepbag's icons (the three are a
                   set): the dark water behind, the spider in their blue, a gold mark on its back.
-  IconCaught.tga  the same with the blue turned red: shown on the minimap while KeepBug has
+  IconCaught.blp  the same with the blue turned red: shown on the minimap while KeepBug has
                   caught something this session (the owner, 2026-12-15: "the blue should be
                   replaced with red if something is caught").
 
@@ -173,6 +173,66 @@ def write_png(path, rows):
                      + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b""))
 
 
+# ------------------------------------------------------------------------------- the icon file
+# The icon is a BLP, the game's own picture format, since 0.3.1, because a BLP carries
+# smaller copies of itself (128, 64, 32 ... 1 dots across) and the game draws from the copy
+# nearest the size on screen. A TGA has only the one size, and the game makes it smaller by
+# picking dots, not averaging them: slanted lines come out in stair-steps, the more so the
+# larger the file. Every copy here is averaged down from one large drawing (ICON_MASTER), so
+# each is as smooth as its size allows. (Found by drawing the icon at 64 to 768 dots and
+# modelling the game's drawing of each; the owner picked the averaged one: "that looks the
+# best".) The layout is the plain one other addons' pictures use: "BLP2", type 1, colour kind 3
+# (blue, green, red, alpha bytes, nothing packed), 8 bits of alpha, the copies one after
+# another from byte 1172. The same code in Keepnet, Keepbag and KeepBug: same author.
+ICON_MASTER = 512  # the drawing every copy is averaged from
+ICON_BASE = 128    # the largest copy in the file
+
+
+def shrink(rows, size):
+    """`rows` of (red, green, blue, alpha) in 0..255, averaged down to `size` dots across."""
+    step = len(rows) // size
+    out = []
+    for top in range(0, size * step, step):
+        line = []
+        for left in range(0, size * step, step):
+            red = green = blue = alpha = 0.0
+            for y in range(top, top + step):
+                row = rows[y]
+                for x in range(left, left + step):
+                    r, g, b, a = row[x]
+                    red += r * a
+                    green += g * a
+                    blue += b * a
+                    alpha += a
+            if alpha > 0:
+                red, green, blue = red / alpha, green / alpha, blue / alpha
+            line.append((round(red), round(green), round(blue), round(alpha / (step * step))))
+        out.append(line)
+    return out
+
+
+def write_blp(path, rows, base=ICON_BASE):
+    """Writes `rows` (red, green, blue, alpha in 0..255, top row first, a power of two across)
+    as a BLP whose largest copy is `base` dots across, with every smaller copy down to 1."""
+    copies = []
+    size = base
+    while size >= 1:
+        body = bytearray()
+        for row in shrink(rows, size):
+            for red, green, blue, alpha in row:
+                body += bytes((blue, green, red, alpha))
+        copies.append(bytes(body))
+        size //= 2
+    offsets, sizes, place = [0] * 16, [0] * 16, 1172
+    for index, body in enumerate(copies):
+        offsets[index], sizes[index] = place, len(body)
+        place += len(body)
+    header = b"BLP2" + struct.pack("<I4BII", 1, 3, 8, 8, 1, base, base)
+    header += struct.pack("<16I", *offsets) + struct.pack("<16I", *sizes) + bytes(1024)
+    path.write_bytes(header + b"".join(copies))
+    print("wrote", path, base, "x", base, "and", len(copies) - 1, "smaller copies,", place, "bytes")
+
+
 def main():
     if "--logo" in sys.argv:
         write_png(ROOT / "media" / "logo.png", render(icon(False), 400))
@@ -186,8 +246,9 @@ def main():
                 print("wrote", out / f"{name}-{size}.png")
         return
     for name, caught in (("Icon", False), ("IconCaught", True)):
-        write_tga(MEDIA / f"{name}.tga", render(icon(caught), 64))
-        print("wrote", MEDIA / f"{name}.tga")
+        master = [[tuple(pixel[:3]) + (pixel[3] if len(pixel) > 3 else 255,) for pixel in row]
+                  for row in render(icon(caught), ICON_MASTER)]
+        write_blp(MEDIA / f"{name}.blp", master)
 
 
 if __name__ == "__main__":

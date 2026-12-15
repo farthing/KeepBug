@@ -82,8 +82,8 @@ def check_files():
         if isinstance(result, tuple) and result[0] is None:
             problems.append(f"syntax error: {result[1]}")
     for picture in ("Icon", "IconCaught"):
-        if not (ADDON / "Media" / (picture + ".tga")).exists():
-            problems.append(f"Media/{picture}.tga is missing (tools/make_art.py draws it)")
+        if not (ADDON / "Media" / (picture + ".blp")).exists():
+            problems.append(f"Media/{picture}.blp is missing (tools/make_art.py draws it)")
     if not re.fullmatch(r"\d+\.\d+\.\d+", toc_field("Version") or ""):
         problems.append("the TOC's Version is not three numbers")
     return len(on_disk), problems

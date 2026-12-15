@@ -87,6 +87,19 @@ local function Create()
     window:SetFrameStrata("DIALOG")
     W.Toplevel(window)
     W.Movable(window)
+    -- Its size (0.3.1): the right button held on the window and dragged (Look.lua); kept in
+    -- KeepBugDB.scale. "/bug size" makes it 100% again.
+    W.Scalable(window, {
+        get = function() return window:GetScale() or 1 end,
+        set = function(size, done)
+            W.ScaleInPlace(window, size)
+            local db = Grabber.DB()
+            if done and db then db.scale = size end
+        end,
+    })
+    local db = Grabber.DB()
+    local saved = db and tonumber(db.scale)
+    if saved then window:SetScale(math.max(0.6, math.min(1.6, saved))) end
     window:Hide()
     if UISpecialFrames then table.insert(UISpecialFrames, "KeepBugWindow") end
     W.TitleBar(window, "KeepBug", function() window:Hide() end, nil, true)
@@ -182,6 +195,10 @@ Grabber.Listen(function(entry, isNew)
     end
 end)
 
+local function SizeBack()
+    ns.Look.ScaleInPlace(window, 1)
+end
+
 SLASH_KEEPBUG1 = "/bug"
 SLASH_KEEPBUG2 = "/keepbug"
 SlashCmdList.KEEPBUG = function(text)
@@ -195,8 +212,13 @@ SlashCmdList.KEEPBUG = function(text)
     elseif text == "chat" then
         local on = ns.Chat and ns.Chat.Toggle()
         if on ~= nil then print("KeepBug: lines in chat " .. (on and "on." or "off.")) end
+    elseif text == "size" then
+        local db = Grabber.DB()
+        if db then db.scale = nil end
+        if window then SizeBack() end
+        print("KeepBug: the window is its own size again (hold the right mouse button on it and drag to size it).")
     elseif text ~= "" then
-        print("KeepBug: /bug (the list), /bug clear, /bug minimap, /bug chat")
+        print("KeepBug: /bug (the list), /bug clear, /bug minimap, /bug chat, /bug size (the window's size back to 100%)")
     else
         Sack.Toggle()
     end

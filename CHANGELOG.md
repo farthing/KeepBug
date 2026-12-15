@@ -3,6 +3,14 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --notes` prints it for the site's form).
 
+## 0.3.1
+
+- **Size the window with the mouse:** hold the right mouse button on the window's background
+  and drag: to the right or down makes it bigger, to the left or up smaller. The size is kept.
+  `/bug size` puts it back to 100%.
+- The spider is sharper: it is drawn from a much larger picture and saved with smaller copies
+  of itself, the way the game's own icons are.
+
 ## 0.3.0
 
 KeepBug is an addon of its own.

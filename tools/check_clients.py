@@ -14,8 +14,9 @@ code for each global name the addon looks up and each field it reads from a glob
 (C_Container.GetContainerItemInfo, Enum.BankType), takes the event names and frame templates
 from the text constants, and looks each one up in every client's source:
 
-  - a global: the word appears somewhere in that client's Lua or XML, or in its generated
-    API documentation;
+  - a global: the word appears somewhere in the Lua or XML that client LOADS (each branch of
+    the source carries several clients' files; the game's own TOCs say which are whose), or in
+    its generated API documentation;
   - Namespace.name: that pair appears in the source, or the documentation lists the function;
   - an event: the documentation lists it, or it appears quoted in the source;
   - a template: an XML file declares it.
@@ -37,8 +38,13 @@ import sys
 import lupa.lua51 as lupa
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-BRANCHES = [("forever", "Forever"), ("classic_era", "Era"), ("classic_anniversary", "TBC"),
-            ("classic", "Mists"), ("classic_titan", "Titan")]
+# branch folder, column title, the game types the client answers to in a TOC's load conditions,
+# and what [Family] and [Game] stand for in its TOC paths
+BRANCHES = [("forever", "Forever", {"mainline", "camelot"}, "Mainline", "Camelot"),
+            ("classic_era", "Era", {"classic", "vanilla"}, "Classic", "Vanilla"),
+            ("classic_anniversary", "TBC", {"classic", "tbc"}, "Classic", "TBC"),
+            ("classic_titan", "Titan", {"classic", "wrath"}, "Classic", "Wrath"),
+            ("classic", "Mists", {"classic", "mists"}, "Classic", "Mists")]
 # Lua's own names, and what an addon makes itself: never the game's to supply
 LUA = set("""_G assert error getfenv getmetatable ipairs loadstring next pairs pcall print rawequal rawget rawset
 select setfenv setmetatable tonumber tostring type unpack xpcall string table math coroutine date time
@@ -162,34 +168,83 @@ QUOTED = re.compile(r"\"([A-Z][A-Z0-9_]{3,})\"")
 TEMPLATE = re.compile(r"<\w+[^>]*\bname=\"([^\"$]+)\"[^>]*\bvirtual=\"true\"|<\w+[^>]*\bvirtual=\"true\"[^>]*\bname=\"([^\"$]+)\"")
 
 
+ALLOW = re.compile(r"\[AllowLoadGameType ([^\]]*)\]")
+EXCLUDE = re.compile(r"\[ExcludeLoadGameType ([^\]]*)\]")
+INCLUDED = re.compile(r"<(?:Script|Include)\s+file=\"([^\"]+)\"", re.I)
+
+
+def game_types(text):
+    return set(re.split(r"[,\s]+", text.strip().lower())) - {""}
+
+
 class Client:
-    def __init__(self, folder):
+    """What ONE client loads. Every branch of the source carries the files of several clients
+    side by side (Vanilla\\BankFrame.lua next to Mists\\BankFrame.lua); the TOC of each of the
+    game's own addons says which client loads which file, and only those are read here."""
+
+    def __init__(self, folder, types, family, game):
         self.words, self.pairs, self.events, self.templates = set(), set(), set(), set()
         self.documented = set()  # the events its documentation lists
-        addons = folder / "Interface" / "AddOns"
-        for path in addons.rglob("*"):
-            if path.suffix.lower() not in (".lua", ".xml"):
+        self.types, self.family, self.game = types, family, game
+        self.files = 0
+        seen = set()
+        for addon in sorted((folder / "Interface" / "AddOns").iterdir()):
+            toc = self.toc(addon)
+            if not toc:
                 continue
-            text = path.read_text(encoding="utf-8", errors="replace")
-            self.words.update(WORD.findall(text))
-            self.pairs.update(PAIR.findall(text))
-            self.events.update(QUOTED.findall(text))
-            if path.suffix.lower() == ".xml":
-                for one, two in TEMPLATE.findall(text):
-                    self.templates.add(one or two)
-            if "Blizzard_APIDocumentationGenerated" in path.parts:
-                space = re.search(r"Namespace = \"(\w+)\"", text)
-                for name in re.findall(r"Name = \"(\w+)\",\s*Type = \"Function\"", text):
-                    if space:
-                        self.pairs.add((space.group(1), name))
-                    else:
-                        self.words.add(name)
-                for name in re.findall(r"LiteralName = \"(\w+)\"", text):
-                    self.events.add(name)
-                    self.documented.add(name)
-                for name in re.findall(r"Name = \"(\w+)\",\s*Type = \"(?:Enumeration|Constants)\"", text):
-                    self.pairs.add(("Enum", name))
-                    self.pairs.add(("Constants", name))
+            text = toc.read_text(encoding="utf-8", errors="replace")
+            header = re.search(r"^## AllowLoadGameType:(.*)$", text, re.M)
+            if header and not (game_types(header.group(1)) & types):
+                continue
+            for line in text.splitlines():
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                allow, exclude = ALLOW.search(line), EXCLUDE.search(line)
+                if allow and not (game_types(allow.group(1)) & types):
+                    continue
+                if exclude and (game_types(exclude.group(1)) & types):
+                    continue
+                self.read(addon, re.sub(r"\[[A-Za-z]+ [^\]]*\]", "", line).strip(), seen)
+
+    def toc(self, addon):
+        if not addon.is_dir():
+            return None
+        for suffix in ("_" + self.game, "_" + self.family, ""):
+            toc = addon / (addon.name + suffix + ".toc")
+            if toc.exists():
+                return toc
+
+    def read(self, base, name, seen):
+        name = name.replace("[Family]", self.family).replace("[Game]", self.game).replace("\\", "/")
+        path = base / name
+        key = str(path).lower()
+        if key in seen or path.suffix.lower() not in (".lua", ".xml") or not path.is_file():
+            return
+        seen.add(key)
+        self.files += 1
+        text = path.read_text(encoding="utf-8", errors="replace")
+        self.words.update(WORD.findall(text))
+        self.pairs.update(PAIR.findall(text))
+        self.events.update(QUOTED.findall(text))
+        if path.suffix.lower() == ".xml":
+            for one, two in TEMPLATE.findall(text):
+                self.templates.add(one or two)
+            for inner in INCLUDED.findall(text):
+                self.read(path.parent, inner, seen)
+        if "Blizzard_APIDocumentationGenerated" in path.parts:
+            space = re.search(r"Namespace = \"(\w+)\"", text)
+            for name in re.findall(r"Name = \"(\w+)\",\s*Type = \"Function\"", text):
+                if space:
+                    self.pairs.add((space.group(1), name))
+                else:
+                    self.words.add(name)
+            for name in re.findall(r"LiteralName = \"(\w+)\"", text):
+                self.events.add(name)
+                self.documented.add(name)
+            for name in re.findall(r"Name = \"(\w+)\",\s*Type = \"(?:Enumeration|Constants)\"", text):
+                self.pairs.add(("Enum", name))
+                self.pairs.add(("Constants", name))
 
     def has(self, name):
         parts = name.split(".")
@@ -215,10 +270,11 @@ def main():
 
     source = pathlib.Path(arguments.source)
     clients = []
-    for branch, title in BRANCHES:
+    for branch, title, types, family, game in BRANCHES:
         if (source / branch / "Interface").exists():
-            print("reading", branch, "...", file=sys.stderr)
-            clients.append((title, Client(source / branch)))
+            client = Client(source / branch, types, family, game)
+            print("read %s: %d files this client loads" % (branch, client.files), file=sys.stderr)
+            clients.append((title, client))
         else:
             print("(no source for %s in %s)" % (branch, source), file=sys.stderr)
     if not clients:
