@@ -37,13 +37,16 @@ local dropped = 0             -- errors past MAX_SESSION
 local listeners = {}
 local busy = false            -- (an error while recording one is not recorded)
 
--- fn(entry, isNew) after each error caught
+-- fn(entry, isNew, quiet) after each error caught (quiet: only the count, nothing to say in chat);
+-- fn(nil) when the list was emptied or is another one
 function Grabber.Listen(fn)
     listeners[#listeners + 1] = fn
 end
 
-local function Tell(entry, isNew)
-    for _, fn in ipairs(listeners) do pcall(fn, entry, isNew) end
+local demo -- the examples of /bug demo, while they are on show (Demo.lua)
+
+local function Tell(entry, isNew, quiet)
+    for _, fn in ipairs(listeners) do pcall(fn, entry, isNew, quiet) end
 end
 
 local function Text(value)
@@ -72,7 +75,7 @@ function Grabber.Record(kind, message, stack, locals)
     if entry then
         entry.count = entry.count + 1
         entry.last = time()
-        Tell(entry, false)
+        if not demo then Tell(entry, false) end
         return entry
     end
     if newCount >= Grabber.MAX_SESSION then
@@ -86,7 +89,8 @@ function Grabber.Record(kind, message, stack, locals)
     }
     seen[signature] = entry
     if db then Save(entry) else pending[#pending + 1] = entry end
-    Tell(entry, true)
+    -- (while the examples are on show a real error is kept as always, and shows once they are gone)
+    if not demo then Tell(entry, true) end
     return entry
 end
 
@@ -123,17 +127,34 @@ function Grabber.Dropped() return dropped end
 
 -- Every error kept, oldest first (those of before the saved data loaded too)
 function Grabber.All()
+    if demo then return demo end
     if db then return db.errors end
     return pending
 end
 
 function Grabber.Clear()
+    if demo then -- (only the examples: the real list is not touched)
+        demo = {}
+        Tell(nil, false)
+        return
+    end
     if db then db.errors = {} end
     pending = {}
     seen = {}
     newCount, dropped = 0, 0
     Tell(nil, false)
 end
+
+-- Shows this list of entries in place of the real one; nil: the real one again. Nothing of it is saved.
+function Grabber.SetDemo(list)
+    demo = list
+    Tell(nil, false)
+    for _, entry in ipairs(Grabber.All()) do
+        if entry.session == session then Tell(entry, true, true) end
+    end
+end
+
+function Grabber.InDemo() return demo ~= nil end
 
 -- ---------------------------------------------------------------------------------------------
 local events = CreateFrame("Frame")

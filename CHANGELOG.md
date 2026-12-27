@@ -3,6 +3,11 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --notes` prints it for the site's form).
 
+## 0.3.2
+
+- `/bug demo` fills the list with made-up examples, to see what it looks like. Your own list
+  is kept and still catches errors meanwhile; `/bug demo` again brings it back.
+
 ## 0.3.1
 
 - **Size the window with the mouse:** hold the right mouse button on the window's background

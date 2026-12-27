@@ -28,8 +28,8 @@ function Chat.Toggle()
     return db.chat
 end
 
-Grabber.Listen(function(entry, isNew)
-    if not isNew or not entry or not loggedIn or not Chat.On() then return end
+Grabber.Listen(function(entry, isNew, quiet)
+    if quiet or not isNew or not entry or not loggedIn or not Chat.On() then return end
     local now = GetTime and GetTime() or 0
     if now - lastNotice < NOTICE_SECONDS then return end
     lastNotice = now

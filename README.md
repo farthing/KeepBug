@@ -24,6 +24,7 @@ An error catcher and an error list in one small addon for World of Warcraft.
 | `/bug clear` | forget every error kept |
 | `/bug minimap` | show or hide the minimap button |
 | `/bug chat` | the lines in chat, off or on |
+| `/bug demo` | made-up examples, to see what the list looks like; again for your own list, which is kept |
 | `/bug size` | the window back to its own size (hold the right mouse button on it and drag to size it) |
 
 `/keepbug` does the same as `/bug`.

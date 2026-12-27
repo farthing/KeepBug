@@ -7,6 +7,7 @@
 --   /bug clear    forget every error kept
 --   /bug minimap  show or hide the minimap button (Minimap.lua)
 --   /bug chat     the lines in chat when something is caught, off or on (Chat.lua)
+--   /bug demo     made-up examples in place of the list, on or off (Demo.lua)
 local _, ns = ...
 local Grabber = ns.Grabber
 
@@ -205,20 +206,28 @@ SlashCmdList.KEEPBUG = function(text)
     text = (text or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
     if text == "clear" then
         Grabber.Clear()
-        print("KeepBug: every error forgotten.")
+        print(Grabber.InDemo() and "KeepBug: the examples are gone; your own list comes back with /bug demo." or "KeepBug: every error forgotten.")
     elseif text == "minimap" then
         local shown = ns.MinimapButton and ns.MinimapButton.Toggle()
         if shown ~= nil then print("KeepBug: minimap button " .. (shown and "shown." or "hidden.")) end
     elseif text == "chat" then
         local on = ns.Chat and ns.Chat.Toggle()
         if on ~= nil then print("KeepBug: lines in chat " .. (on and "on." or "off.")) end
+    elseif text == "demo" then
+        if ns.Demo.Toggle() then
+            Sack.Open("session")
+            print("KeepBug: made-up examples. Your own list is kept: /bug demo again brings it back.")
+        else
+            if Sack.IsShown() then Sack.Open("session") end
+            print("KeepBug: your own list again.")
+        end
     elseif text == "size" then
         local db = Grabber.DB()
         if db then db.scale = nil end
         if window then SizeBack() end
         print("KeepBug: the window is its own size again (hold the right mouse button on it and drag to size it).")
     elseif text ~= "" then
-        print("KeepBug: /bug (the list), /bug clear, /bug minimap, /bug chat, /bug size (the window's size back to 100%)")
+        print("KeepBug: /bug (the list), /bug clear, /bug minimap, /bug chat, /bug demo (examples to look at), /bug size (the window's size back to 100%)")
     else
         Sack.Toggle()
     end
