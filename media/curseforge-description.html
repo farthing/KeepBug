@@ -1,0 +1,43 @@
+<p>KeepBug catches the errors your addons make and keeps them in one tidy list, so you can see which addon broke and send its author a proper report. One small addon that needs nothing else.</p>
+
+<h2>What it does</h2>
+<ul>
+<li><b>Catches from the first moment.</b> It loads before your other addons, so errors they make while loading are caught too.</li>
+<li><b>A spider on the minimap.</b> Blue while nothing has gone wrong this session, red from the first thing caught.</li>
+<li><b>One error at a time.</b> Which addon, what went wrong, how often, when, and where in its code. The same error again is counted, not listed twice.</li>
+<li><b>Ready to copy.</b> Press Select all, then Ctrl+C, and paste it into a bug report.</li>
+<li><b>Remembers.</b> Look at this session, the last one, or everything it has kept.</li>
+<li><b>More than Lua errors.</b> It also lists actions the game blocked or forbade an addon or a macro, and the game's own Lua warnings.</li>
+<li><b>Quiet.</b> One line in chat when something is caught, at most one every ten seconds. You can switch that off.</li>
+<li><b>For addon authors:</b> tick Show locals to see the variables at the moment of the error.</li>
+</ul>
+<p>Want to see it before anything breaks? Type <code>/bug demo</code> for a list of made-up errors. Your own list is kept, and <code>/bug demo</code> again brings it back.</p>
+
+<h2>Slash commands</h2>
+<ul>
+<li><code>/bug</code>: opens or closes the list</li>
+<li><code>/bug clear</code>: forgets every error kept</li>
+<li><code>/bug minimap</code>: shows or hides the minimap button</li>
+<li><code>/bug chat</code>: switches the lines in chat off or on</li>
+<li><code>/bug demo</code>: made-up examples, on or off</li>
+<li><code>/bug size</code>: puts the window back to its normal size</li>
+</ul>
+<p>Drag the window with the left mouse button to move it, and with the right one to size it. Right-click the spider to forget every error (it asks first).</p>
+
+<h2>Good to know</h2>
+<ul>
+<li>If BugGrabber is installed, it catches the errors and KeepBug only records blocked actions. Switch BugGrabber and BugSack off to use KeepBug fully.</li>
+<li>KeepBug shows you errors; it doesn't fix them. The addon's author can, and the copied report is what they need.</li>
+<li>Made for World of Warcraft: Forever, and so far only tried there. It is written to load on the Classic clients too, but nobody has tried that yet.</li>
+</ul>
+
+<h2>Found a problem? Got an idea?</h2>
+<p>Open a new issue at <a href="https://github.com/farthing/KeepBug/issues">github.com/farthing/KeepBug/issues</a>.</p>
+
+<h2>Also by me</h2>
+<p><a href="https://www.curseforge.com/wow/addons/keepnet">Keepnet</a>: fishing with one key, a live panel and a history of every session. <a href="https://www.curseforge.com/wow/addons/keepbag">Keepbag</a>: all your bags in one window, with bank and guild bank windows you can look into anywhere. <a href="https://www.curseforge.com/wow/addons/keepglow">Keepglow</a>: Bartender4 buttons that light up when they are worth pressing.</p>
+
+<h2>How this was made</h2>
+<p>I'm not a programmer or a developer. If I could write this myself, I would. Generative AI is what makes it possible now: KeepBug is written with the help of Claude, an AI model made by Anthropic. I decide what it should do and try the changes in the game. This page was written with its help too.</p>
+
+<p>MIT licence. The idea of an error catcher that loads first, beside a list to read the errors in, and the <code>/bug</code> command come from BugGrabber and BugSack by Funkeh and contributors; none of their code was used. The full list is in CREDITS.md on GitHub.</p>

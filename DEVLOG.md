@@ -7,10 +7,10 @@ Newest state first. Read this before working on the addon.
 **0.3.2 (2026-12-27): `/bug demo`** (`Demo.lua`), the owner's idea ("can we create demo command to put fake errors in there?"), for the
 CurseForge pictures: 1. the list with an error open, 2. the spider blue and red (Clear all in the demo turns it blue), 3. the text
 selected for copying, 4. locals shown. The examples stand in for the real list and are never saved; real errors are still caught
-behind them. Version numbers in the pictures are blurred. Nothing is uploaded without the owner's word.
+behind them. All four are taken (`media\screens`), and the listing text and the zip are ready: see `PUBLISHING.md`. Nothing is uploaded without the owner's word.
 
 **0.3.1 (2026-12-15): the window is sized with the right mouse button; the spider at
-128 x 128. Tested offline only (3 test files), UNSEEN in the game.** The owner: "alllllll
+128 x 128. Sizing seen by the owner 2026-12-27: "sizing also works".** The owner: "alllllll
 windows to be scalable like any other window by just right click dragging the window" (said of
 Keepnet and Keepbag; KeepBug's one window does the same).
 
