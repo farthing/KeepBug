@@ -3,6 +3,7 @@
 ## Notes: Catches every addon's Lua errors and blocked actions from the first moment the game loads addons, and lists them. The spider on the minimap turns red when something is caught. /bug to see the list.
 ## Author: farthing
 ## X-License: MIT
+## X-Curse-Project-ID: 1907532
 ## Version: 0.3.2
 ## IconTexture: Interface\AddOns\!KeepBug\Media\Icon
 ## SavedVariables: KeepBugDB

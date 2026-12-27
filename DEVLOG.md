@@ -7,7 +7,8 @@ Newest state first. Read this before working on the addon.
 **0.3.2 (2026-12-27): `/bug demo`** (`Demo.lua`), the owner's idea ("can we create demo command to put fake errors in there?"), for the
 CurseForge pictures: 1. the list with an error open, 2. the spider blue and red (Clear all in the demo turns it blue), 3. the text
 selected for copying, 4. locals shown. The examples stand in for the real list and are never saved; real errors are still caught
-behind them. All four are taken (`media\screens`), and the listing text and the zip are ready: see `PUBLISHING.md`. Nothing is uploaded without the owner's word.
+behind them. All four are taken (`media\screens`). **Public on GitHub and submitted to CurseForge (project 1907532) the same day**, waiting for a
+moderator: see `PUBLISHING.md`, also for what is left to do once it is approved. Further uploads wait for the owner's word.
 
 **0.3.1 (2026-12-15): the window is sized with the right mouse button; the spider at
 128 x 128. Sizing seen by the owner 2026-12-27: "sizing also works".** The owner: "alllllll
@@ -48,8 +49,7 @@ more thinking on my part so should be separate again".
 State:
 - Installed in the Forever client as the dev copy (`tools\install.ps1`). A full restart of the
   game is needed once (files were renamed and added).
-- NOT published anywhere: no GitHub repository, no CurseForge project yet. Both wait for the
-  owner's word (`PUBLISHING.md` has what is ready and what is still to do).
+- Not published at the time (it was on 2026-12-27, see above).
 - Tested offline only (`tests\run_tests.py`, 2 files, all pass). In the game so far, on
   Forever: the catcher and the list worked as 0.2.x inside KeepUI (2026-12-12 to 12-14). The
   minimap button, the window's own look and `/bug chat` are UNSEEN in the game.

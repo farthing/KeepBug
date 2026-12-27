@@ -1,10 +1,31 @@
 # Publishing KeepBug
 
-**State 2026-12-27: nothing is published.** No GitHub repository and no CurseForge project
-exist. Both wait for the owner's word. This file says what is ready and what the first
-publication still needs, so it can be done in one go.
+**State 2026-12-27: public on GitHub, submitted to CurseForge (project 1907532), waiting for a moderator.**
+Keepnet's and Keepbag's `PUBLISHING.md` have the site's quirks and how its forms are filled in; only KeepBug's own is here.
 
-## Ready
+## 0.3.2, the first version (2026-12-27)
+
+The owner: "go ahead with everything" (GitHub public, then CurseForge for Forever only).
+
+- **Checked first:** all tracked files and all commits for private details: nothing found.
+- **GitHub:** https://github.com/farthing/KeepBug, public, whole history and tags, issues on, wiki off.
+- **CurseForge project 1907532**, slug `keepbug` (https://www.curseforge.com/wow/addons/keepbug, not visible to others until
+  approved): logo, category Development Tools, comments OFF, MIT, third-party distribution allowed, source tab set.
+- **File "KeepBug 0.3.2"**: release, 1.60.1 only, published automatically once approved; status "Under Review". The zip carries
+  `## X-Curse-Project-ID`; tag v0.3.2 was made just before that line went in, so the tag lacks it.
+  **Next: `release.py --notes --since 0.3.2`.**
+- **Gallery:** four pictures, all featured, in the order below, titles read back after a reload.
+- **"Also by me"** on all four addons' pages and READMEs names the other three (the owner: "and every addon, cross references
+  the others yes?").
+
+### New about the site
+
+- A picture's title can't be saved right after the upload ("There was an error when editing the image"). Reload the Media tab
+  first: the pictures then carry their file names, and are featured already. The description starts as the file name too.
+- A description saved with a click can be lost if the page is left at once with no "Changes saved successfully" seen
+  (Keepbag's was). Look for the green message, then reload and read it back.
+
+## What was prepared
 
 - The zip: `python tools\release.py` builds `dist\KeepBug-<version>.zip` (the `!KeepBug`
   folder with `LICENSE.txt` in it) and prints which game versions the TOC names.
@@ -20,15 +41,9 @@ publication still needs, so it can be done in one go.
   order: 1-list "The list: one error at a time", 4-spider "Blue: nothing caught. Red: something caught", 3-copy "Select all, then
   Ctrl+C, for a report", 2-locals "Show locals, for addon authors". The first is the main one.
 
-## Still to do for the first publication
+## Still to do
 
-1. **A look in the game:** done on Forever 2026-12-27 (list, spider, locals, select all, clear, sizing). The Classic clients have not been
-   tried: tick only Forever in the upload form until one has.
-2. **GitHub:** create the repository private, push, check what GitHub holds, then make it
-   public (the way Keepnet's and Keepbag's were done).
-3. **CurseForge:** a new project (name KeepBug; MIT; contact through GitHub issues only, as
-   the other two; category for development tools / bug reporting). Then
-   `## X-Curse-Project-ID: <number>` goes into the TOC.
-4. **The description** and the pictures are ready (above).
-5. In the upload form, tick Forever only (see 1). The descriptions of
-   Keepnet and Keepbag link each other ("Also by me"); KeepBug joins them.
+1. Once approved: set the issues link to https://github.com/farthing/KeepBug/issues (the Issues tab can't be used before; the
+   legacy settings page can't be opened from the automated browser). The description links the issues page meanwhile.
+2. Once approved: check the public page, the picture order, and that the links from the other three pages open.
+3. The Classic clients have not been tried: tick only Forever until one has.

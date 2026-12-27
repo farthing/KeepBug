@@ -41,6 +41,12 @@ When BugGrabber is installed and switched on, it holds the game's error handler.
 leaves the errors to it (two catchers would fight over them), says so once at login, and only
 records blocked actions. Switch BugGrabber and BugSack off to use KeepBug fully.
 
+## Also by me
+
+- [Keepnet](https://github.com/farthing/Keepnet): fishing with one key, a live panel and a history of every session.
+- [Keepbag](https://github.com/farthing/Keepbag): all your bags in one window, with bank and guild bank windows you can look into anywhere.
+- [Keepglow](https://github.com/farthing/Keepglow): Bartender4 buttons that light up when they are worth pressing.
+
 ## For developers
 
 - `!KeepBug\` is the addon. `tools\install.ps1` copies it into the game.
