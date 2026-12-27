@@ -43,7 +43,8 @@ The owner: "go ahead with everything" (GitHub public, then CurseForge for Foreve
 
 ## Still to do
 
-1. Once approved: set the issues link to https://github.com/farthing/KeepBug/issues (the Issues tab can't be used before; the
-   legacy settings page can't be opened from the automated browser). The description links the issues page meanwhile.
+1. The issues link, to https://github.com/farthing/KeepBug/issues: NOT SET YET. The Issues tab only leads to the old site
+   (`legacy.curseforge.com/wow/addons/keepbug/settings/issues`), which the automated browser may not open, so the owner sets it
+   by hand. Not known: whether the old site takes it before approval. The description links the issues page meanwhile.
 2. Once approved: check the public page, the picture order, and that the links from the other three pages open.
 3. The Classic clients have not been tried: tick only Forever until one has.
