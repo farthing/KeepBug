@@ -94,6 +94,100 @@ function T.run(ns)
     geterrorhandler()("Interface/AddOns/Broken/Broken.lua:3: attempt to index a nil value")
     eq(#Sack.Entries("session"), 1, "an error seen last session is new in this one")
 
+    -- Whose error it is. The lines are those of real errors (2026-12-26 to 30), with two other addons' handlers in front
+    local ours = geterrorhandler()
+    Stub.stack = "[Interface/AddOns/!KeepBug/Grabber.lua]:9: in function <x>\n[C]: in function 'seterrorhandler'\n"
+        .. "[Interface/AddOns/ForeverCore/Core/SafeCall.lua]:630: in function <y>"
+    seterrorhandler(ours)
+    Stub.stack = "[C]: in function 'seterrorhandler'\n[C]: in function 'pcall'\n[Interface/AddOns/ForeverForge/Core/Errors.lua]:954: in function <z>"
+    seterrorhandler(ours)
+    Stub.stack = nil
+    local HANDLERS = { "[C]: in function 'pcall'", "[Interface/AddOns/ForeverCore/Core/SafeCall.lua]:576: in function <y>",
+        "[Interface/AddOns/ForeverForge/Core/Errors.lua]:902: in function <z>" }
+    local function Caught(message, handlers, ...)
+        Stub.errorCallers = {}
+        for _, line in ipairs(handlers) do table.insert(Stub.errorCallers, line) end
+        for _, line in ipairs({ ... }) do table.insert(Stub.errorCallers, line) end
+        ours(message)
+        Stub.errorCallers = nil
+        return G.All()[#G.All()]
+    end
+    local MICRO = "[Interface/AddOns/Blizzard_MicroMenu/Shared/MicroMenuContainer.lua]:137: in function 'GetEdgeButton'"
+    for what, handlers in pairs({ ["behind other handlers"] = HANDLERS, ["with no other handler"] = {} }) do
+        local cut = Caught("...Ons/Blizzard_MicroMenu/Shared/MicroMenuContainer.lua:137: attempt " .. what, handlers, "[C]: ?", MICRO)
+        eq(cut.addon, "Blizzard_MicroMenu", "a path cut short, " .. what)
+        eq(cut.stack, MICRO .. "\n", "the stack starts where it failed, " .. what)
+        eq(cut.locals, "locals of " .. MICRO, "and the locals are from there, " .. what)
+        -- An addon that hands its own failure to the handler
+        local FAULT = "[Interface/AddOns/KeepUI/Core/Init.lua]:30: in function 'Fault'"
+        local told = Caught("skin an alert: Cannot set tex coords " .. what, handlers, "[C]: in function 'pcall'", FAULT, "[C]: ?", MICRO)
+        eq(told.addon, "KeepUI", "a failure an addon reports itself, " .. what)
+        eq(told.locals, "locals of " .. FAULT, "its locals, " .. what)
+    end
+    local HERS = "[Interface/AddOns/ForeverForge/Core/Errors.lua]:12: in function 'Broken'"
+    local own = Caught("no path here", HANDLERS, "[C]: ?", HERS)
+    check(own.addon == "ForeverForge" and own.stack == HERS .. "\n", "an error in the very file that has a handler is still its own")
+    check(Caught("nothing left", {}).stack:find("Grabber"), "with nothing behind the handler the whole stack is kept")
+    Stub.addons = { OpenMap = true }
+    eq(Caught("GetAuraDataByIndex(): Auras cannot be accessed when secret while tainted by 'OpenMap'", HANDLERS, "[C]: ?", MICRO).addon,
+        "OpenMap", "the addon the game itself names")
+    eq(Caught("odd: tainted by '*** ForceTaint_Strong ***'", HANDLERS, "[C]: ?", MICRO).addon, "Blizzard_MicroMenu", "if there is one of that name")
+    Stub.stack = "[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1484: in function <x>"
+    Stub.fire("ADDON_ACTION_BLOCKED", "KeepUI_Bars", "MainActionBar:SetPointBase()")
+    eq(G.All()[#G.All()].addon, "KeepUI_Bars", "a blocked action is listed under the addon that was blocked")
+    Stub.stack = nil
+
+    -- What tests\fuzz.py found (0.3.3). The stack or the locals can't be had: the error is kept without
+    local stack, locals = debugstack, debuglocals
+    debuglocals = function() error("no locals") end
+    ours("without locals")
+    debugstack = function() error("no stack") end
+    ours("without a stack")
+    debugstack, debuglocals = stack, locals
+    local list = G.All()
+    check(list[#list - 1].message == "without locals" and list[#list - 1].stack and not list[#list - 1].locals, "no locals: kept, with its stack")
+    check(list[#list].message == "without a stack", "no stack: kept")
+    -- Values the game keeps secret, which can only be handed on
+    local function Refuse() error("secret") end
+    local secret = setmetatable({}, { __concat = Refuse, __index = Refuse, __tostring = Refuse })
+    issecretvalue = function(value) return rawequal(value, secret) end
+    ours(secret)
+    Stub.fire("ADDON_ACTION_BLOCKED", secret, secret)
+    Stub.fire("LUA_WARNING", 0, secret)
+    issecretvalue = nil
+    for i = 0, 2 do check(list[#list - i].message:find("keeps secret"), "a secret message is said to be one, " .. i) end
+    -- Something endless is cut, once
+    ours(("x"):rep(500000))
+    local long = list[#list].message
+    check(#long < 20100 and long:find("500000 characters in all"), "a huge message is cut, and says so")
+    ns = Stub.reload()
+    G, Sack = ns.Grabber, ns.Sack
+    list, ours = G.All(), geterrorhandler()
+    eq(list[#list].message, long, "a reload doesn't cut it again")
+    -- An error that comes again and again while its text is selected in the list
+    ours("every frame")
+    Sack.Open("session")
+    local box
+    for _, frame in ipairs(Stub.frames) do if rawget(frame, "current") then box = frame end end
+    local shown = box.current
+    box:SetFocus()
+    ours("every frame")
+    ours("another one meanwhile")
+    eq(box.current, shown, "a selection is left alone")
+    box:ClearFocus()
+    box.scripts.OnEditFocusLost(box)
+    check(box.current:find("every frame", 1, true) and box.current:find("(x2)", 1, true), "and the text is up to date once that is done")
+    ours("one more")
+    check(box.current:find("one more", 1, true), "with nothing selected the newest shows at once")
+    SlashCmdList.KEEPBUG("")
+    -- A spoilt file
+    KeepBugDB.errors = { 5, "x", { session = 1 }, false, { message = "good", stack = 5, addon = {}, count = "x" } }
+    ns = Stub.reload()
+    G, Sack = ns.Grabber, ns.Sack
+    eq(#G.All(), 1, "only what is an error is left of a spoilt file")
+    check(Sack.Format(G.All()[1], true):find("Lua error  (x1)", 1, true), "and it can be shown")
+    eq(G.AddonOf("AddOns/\n[Interface/AddOns/Real/A.lua]:1: x"), "Real", "an addon's name is never read across a line's end")
+
     -- Clearing
     SlashCmdList.KEEPBUG("clear")
     eq(#G.All(), 0, "/bug clear forgets everything")

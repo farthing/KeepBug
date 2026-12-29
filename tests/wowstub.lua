@@ -427,8 +427,30 @@ Stub.errorHandler = GameErrorHandler
 function geterrorhandler() return Stub.errorHandler end
 function seterrorhandler(fn) Stub.errorHandler = fn end
 function Stub.resetErrorHandler() Stub.errorHandler = GameErrorHandler end
-function debugstack() return Stub.stack or "Interface/AddOns/Stub/Test.lua:10: in function <Interface/AddOns/Stub/Test.lua:8>" end
-function debuglocals() return "x = 1" end
+-- Stub.errorCallers (a list of lines): the calls above KeepBug's error handler, nearest first. Then the level counts,
+-- as in the game: 1 is who asks, inside the handler's pcall (2), 3 the handler itself.
+local function Level(level)
+    local lines = { "[Interface/AddOns/!KeepBug/Grabber.lua]:1: in function <x>", "[C]: in function 'pcall'",
+        "[Interface/AddOns/!KeepBug/Grabber.lua]:2: in function <y>" }
+    for _, line in ipairs(Stub.errorCallers) do lines[#lines + 1] = line end
+    return lines, level or 1
+end
+function debugstack(level)
+    if Stub.errorCallers then
+        local lines, from = Level(level)
+        return table.concat(lines, "\n", from) .. "\n"
+    end
+    return Stub.stack or "Interface/AddOns/Stub/Test.lua:10: in function <Interface/AddOns/Stub/Test.lua:8>"
+end
+function debuglocals(level)
+    if Stub.errorCallers then
+        local lines, at = Level(level)
+        return "locals of " .. tostring(lines[at])
+    end
+    return "x = 1"
+end
+C_AddOns = C_AddOns or {}
+function C_AddOns.DoesAddOnExist(name) return Stub.addons ~= nil and Stub.addons[name] == true end
 Stub.clock = 1797000000
 function time() return Stub.clock end
 function print(text) table.insert(Stub.chat, tostring(text)) end

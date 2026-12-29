@@ -4,6 +4,25 @@ Newest state first. Read this before working on the addon.
 
 ## RESUME HERE
 
+**0.3.3 (2026-12-30): whose error it is; what fuzzing found. Dev copy installed, NOT uploaded, not pushed (the owner: no upload to CurseForge).**
+The owner's list had KeepUI's and the game's own errors under "!KeepBug". Two causes:
+
+- `debugstack(3)` in the handler is the handler itself, not its caller (the real stacks begin with Grabber.lua). So every error
+  whose message has no whole path was KeepBug's, with KeepBug's own locals. This was so in every version.
+- ForeverCore and ForeverForge set handlers in front that pass the error on. KeepBug loads first, so a hook on `seterrorhandler`
+  notes the file that sets one (`handlerFiles`); `Passing` counts the calls to skip: those files, pcalls, tail calls, and the
+  game's own call "[C]: ?", which ends it. The same count is the level for `debuglocals`.
+- Blocked actions: the addon the game names in the event. "tainted by 'X'": X, if there is an addon of that name.
+- Entries saved before 0.3.3 keep their old name.
+
+`tests\fuzz.py` (rules and steps in `fuzz.lua`) is new: random use from seeds. Found and fixed: an error lost whole when
+debuglocals or debugstack fail; secret values (lost, or an error in KeepBug's own event handler); every repeat reset the open list's
+text and so the selection; one spoilt entry in the saved file stopped KeepBug loading; no limit to a text's length; an addon's
+name read across a line's end. All of them have checks in `test_keepbug.lua`.
+
+To see in the game: `/run error("test")` and any real error: the right name, the stack starting at the failing line, locals that
+are that code's own; Select all while an error repeats.
+
 **0.3.2 (2026-12-27): `/bug demo`** (`Demo.lua`), the owner's idea ("can we create demo command to put fake errors in there?"), for the
 CurseForge pictures: 1. the list with an error open, 2. the spider blue and red (Clear all in the demo turns it blue), 3. the text
 selected for copying, 4. locals shown. The examples stand in for the real list and are never saved; real errors are still caught

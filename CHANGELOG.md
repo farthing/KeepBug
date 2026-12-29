@@ -3,6 +3,19 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --notes` prints it for the site's form).
 
+## 0.3.3
+
+- **Errors are listed under the right addon.** Many were listed under "!KeepBug" itself. The
+  stack and the locals now start at the code that failed, also when another addon has put an
+  error handler of its own in front of KeepBug's. A blocked action is listed under the addon that
+  was blocked, and an error the game blames on an addon ("tainted by ...") under that addon.
+- Text you have selected in the list stays selected while the same error keeps coming, so it can
+  be copied. The list catches up when you are done (Escape).
+- An error is no longer lost when the game won't give its stack or locals, or when it contains
+  a value the game keeps secret.
+- Very long messages are cut at 20,000 characters.
+- A damaged saved file no longer stops KeepBug from loading.
+
 ## 0.3.2
 
 - `/bug demo` fills the list with made-up examples, to see what it looks like. Your own list

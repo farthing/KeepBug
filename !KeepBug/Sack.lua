@@ -25,6 +25,8 @@ local window, box, counter, filterButtons, prevButton, nextButton, localsCheck
 local filter = "session"
 local index = 1
 local showLocals = false
+local shown          -- the entry the window shows
+local behind = false -- the text shown is not the latest: it is being copied
 
 -- The errors a filter shows, oldest first
 function Sack.Entries(which)
@@ -69,6 +71,7 @@ local function Show()
     if index > #list then index = #list end
     if index < 1 then index = #list > 0 and 1 or 0 end
     local entry = list[index]
+    shown, behind = entry, false
     box.current = entry and Sack.Format(entry, showLocals) or "No errors here."
     box:SetText(box.current)
     box:SetCursorPosition(0)
@@ -132,6 +135,9 @@ local function Create()
     box:SetFontObject(W.FontObject("GameFontHighlightSmall") or "GameFontHighlightSmall")
     box:SetWidth(596)
     box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    box:SetScript("OnEditFocusLost", function()
+        if behind then Show() end
+    end)
     -- Read only: what is typed is put back (selecting and copying still work)
     box:SetScript("OnTextChanged", function(self, userInput)
         if userInput and self.current then self:SetText(self.current) end
@@ -188,12 +194,18 @@ end
 
 function Sack.IsShown() return window ~= nil and window:IsShown() end
 
--- A new error while the window shows this session: shown at once
+-- A new error while the window shows this session: shown at once; a repeat of the one on show: its
+-- count. Not while the text is being selected or copied (an error can come every frame, and each
+-- change undoes the selection): then once that is done.
 Grabber.Listen(function(entry, isNew)
-    if window and window:IsShown() then
-        if isNew and filter == "session" then index = #Sack.Entries(filter) end
-        Show()
+    if not (window and window:IsShown()) then return end
+    if entry and not isNew and entry ~= shown then return end
+    if entry and box:HasFocus() then
+        behind = true
+        return
     end
+    if isNew and filter == "session" then index = #Sack.Entries(filter) end
+    Show()
 end)
 
 local function SizeBack()

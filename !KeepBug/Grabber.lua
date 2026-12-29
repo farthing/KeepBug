@@ -49,17 +49,42 @@ local function Tell(entry, isNew, quiet)
     for _, fn in ipairs(listeners) do pcall(fn, entry, isNew, quiet) end
 end
 
-local function Text(value)
-    if value == nil then return nil end
-    local ok, text = pcall(tostring, value)
-    if ok and type(text) == "string" then return text end
-    return "(something that can't be written out)"
+local MAX_TEXT = 20000 -- characters kept of one message, stack or list of locals
+
+-- A value the game hides from addons ("secret") can't be compared, searched or kept
+local function Hidden(value)
+    return issecretvalue ~= nil and issecretvalue(value) and true or false
 end
 
--- The addon an error is in, from the first file path in it ("Interface/AddOns/Name/...")
+local function Text(value)
+    if Hidden(value) then return "(a value the game keeps secret)" end
+    if value == nil then return nil end
+    local ok, text = pcall(tostring, value)
+    if ok and Hidden(text) then return "(a value the game keeps secret)" end
+    if not ok or type(text) ~= "string" then return "(something that can't be written out)" end
+    if #text > MAX_TEXT + 100 then -- (a text cut before, with its last line, is left as it is)
+        -- (not in the middle of a letter of several bytes)
+        text = text:sub(1, MAX_TEXT):gsub("[\192-\255][\128-\191]*$", "") .. "\n(cut here: " .. #text .. " characters in all)"
+    end
+    return text
+end
+
+local function IsAddon(name)
+    local exists = C_AddOns and C_AddOns.DoesAddOnExist
+    if exists then return exists(name) and true or false end
+    return GetAddOnInfo ~= nil and select(5, GetAddOnInfo(name)) ~= "MISSING"
+end
+
+-- The addon an error belongs to: the one the game itself names ("tainted by 'Name'"), or else
+-- that of the first file path in it ("Interface/AddOns/Name/...")
 function Grabber.AddonOf(message, stack)
+    local named = message and message:match("tainted by '([^']+)'")
+    if named then
+        local ok, there = pcall(IsAddon, named)
+        if ok and there then return named end
+    end
     local text = (message or "") .. "\n" .. (stack or "")
-    return text:match("AddOns[/\\]([^/\\]+)[/\\]")
+    return text:match("AddOns[/\\]([^/\\\n]+)[/\\]")
 end
 
 local function Save(entry)
@@ -68,7 +93,8 @@ local function Save(entry)
     while #list > Grabber.MAX_SAVED do table.remove(list, 1) end
 end
 
-function Grabber.Record(kind, message, stack, locals)
+-- addon: whose it is, when that is known already
+function Grabber.Record(kind, message, stack, locals, addon)
     message = Text(message) or "(no message)"
     local signature = kind .. "\0" .. message .. "\0" .. (stack or "")
     local entry = seen[signature]
@@ -85,7 +111,8 @@ function Grabber.Record(kind, message, stack, locals)
     newCount = newCount + 1
     entry = {
         kind = kind, message = message, stack = stack, locals = locals,
-        count = 1, time = time(), session = session, addon = Grabber.AddonOf(message, stack),
+        count = 1, time = time(), session = session,
+        addon = addon or Grabber.AddonOf(message, stack),
     }
     seen[signature] = entry
     if db then Save(entry) else pending[#pending + 1] = entry end
@@ -94,16 +121,67 @@ function Grabber.Record(kind, message, stack, locals)
     return entry
 end
 
+-- Other addons put handlers of their own in front of KeepBug's and pass each error on. Their
+-- calls then lie between KeepBug and the code that failed, and would get the blame. KeepBug
+-- loads first, so it hears of each one: the files that set a handler (path -> true).
+local handlerFiles = {}
+
+local function FileOf(line)
+    return line:match("^%[?([^%]:]*AddOns[/\\][^%]:]+)%]?:%d+")
+end
+
+local function NoteHandler()
+    for line in debugstack(1):gmatch("[^\n]+") do
+        local file = FileOf(line)
+        if file and not file:find("!KeepBug", 1, true) then
+            handlerFiles[file] = true
+            return
+        end
+    end
+end
+
+-- How many of these calls (nearest first) only pass the error on: other addons' handlers, the
+-- pcalls round them, and the game's own call into the first handler ("[C]: ?"), which is the last
+-- of them. An addon that hands over a failure itself has no such call: its own line ends it.
+local function Passing(stack)
+    local count, total = 0, 0
+    local done = false
+    for line in stack:gmatch("[^\n]+") do
+        total = total + 1
+        if not done then
+            local file = FileOf(line)
+            if line:find("^%[C%]: %?") then
+                count, done = total, true
+            elseif (file and handlerFiles[file]) or line:find("^%[C%]: in function .x?pcall")
+                or line:find("^[%[%(]tail call") then
+                count = total
+            else
+                done = true
+            end
+        end
+    end
+    return count < total and count or nil
+end
+
 -- The game's error handler while KeepBug has it
 local function Handler(err)
     if busy then return end
     busy = true
+    -- Each on its own: when the game won't give the locals or the stack, the error is still kept
+    local level = 3
+    local stack, locals
     pcall(function()
-        -- (level 3: past this handler and the game's call into it, at the code that failed)
-        local stack = debugstack and Text(debugstack(3)) or nil
-        local locals = debuglocals and Text(debuglocals(3)) or nil
-        Grabber.Record("error", err, stack, locals)
+        -- (levels: 1 is this function, 2 the pcall, 3 the handler, 4 who called it; then past
+        -- those that only pass the error on, to the code that failed)
+        if not debugstack then return end
+        local ok, passing = pcall(Passing, debugstack(4, 30, 0))
+        if ok and passing then level = 4 + passing end
+        stack = Text(debugstack(level))
     end)
+    pcall(function() -- (as deep as the one above, so the level is the same)
+        if debuglocals then locals = Text(debuglocals(level)) end
+    end)
+    pcall(Grabber.Record, "error", err, stack, locals)
     busy = false
 end
 Grabber.Handler = Handler
@@ -113,6 +191,9 @@ local IsLoaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
 Grabber.idle = (BugGrabber ~= nil) or (IsLoaded and IsLoaded("!BugGrabber")) or false
 if not Grabber.idle and seterrorhandler then
     seterrorhandler(Handler)
+    if hooksecurefunc and debugstack then
+        hooksecurefunc("seterrorhandler", function() pcall(NoteHandler) end)
+    end
 end
 
 -- Whether KeepBug holds the game's error handler right now
@@ -156,6 +237,23 @@ end
 
 function Grabber.InDemo() return demo ~= nil end
 
+-- What was saved, without anything that is no error (a spoilt file must not stop KeepBug)
+local function Sound(list)
+    local good = {}
+    local function Only(value, kind) return type(value) == kind and value or nil end
+    for _, entry in ipairs(type(list) == "table" and list or {}) do
+        if type(entry) == "table" and type(entry.message) == "string" then
+            entry.message = Text(entry.message)
+            entry.stack, entry.locals = Text(Only(entry.stack, "string")), Text(Only(entry.locals, "string"))
+            entry.kind, entry.addon = Only(entry.kind, "string") or "error", Only(entry.addon, "string")
+            entry.count, entry.time = Only(entry.count, "number") or 1, Only(entry.time, "number") or time()
+            entry.session = Only(entry.session, "number") or 0
+            good[#good + 1] = entry
+        end
+    end
+    return good
+end
+
 -- ---------------------------------------------------------------------------------------------
 local events = CreateFrame("Frame")
 for _, event in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN",
@@ -168,7 +266,7 @@ events:SetScript("OnEvent", function(_, event, a, b)
         if a ~= ADDON then return end
         KeepBugDB = type(KeepBugDB) == "table" and KeepBugDB or {}
         db = KeepBugDB
-        db.errors = type(db.errors) == "table" and db.errors or {}
+        db.errors = Sound(db.errors)
         db.session = (tonumber(db.session) or 0) + 1
         session = db.session
         for _, entry in ipairs(pending) do
@@ -186,7 +284,8 @@ events:SetScript("OnEvent", function(_, event, a, b)
         -- (a: the addon the game blames, b: the function it refused)
         local kind = event == "ADDON_ACTION_BLOCKED" and "blocked" or "forbidden"
         local stack = debugstack and Text(debugstack(2)) or nil
-        Grabber.Record(kind, string.format("%s was %s from calling %s", Text(a) or "?", kind, Text(b) or "?"), stack)
+        Grabber.Record(kind, string.format("%s was %s from calling %s", Text(a) or "?", kind, Text(b) or "?"), stack, nil,
+            not Hidden(a) and type(a) == "string" and a ~= "" and #a < 100 and a or nil)
     elseif event == "MACRO_ACTION_BLOCKED" or event == "MACRO_ACTION_FORBIDDEN" then
         local kind = event == "MACRO_ACTION_BLOCKED" and "blocked" or "forbidden"
         Grabber.Record(kind, string.format("a macro was %s from calling %s", kind, Text(a) or "?"))
