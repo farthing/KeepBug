@@ -4,7 +4,7 @@
 ## Author: farthing
 ## X-License: MIT
 ## X-Curse-Project-ID: 1907532
-## Version: 0.3.3
+## Version: 0.3.4
 ## IconTexture: Interface\AddOns\!KeepBug\Media\Icon
 ## SavedVariables: KeepBugDB
 ## AddonCompartmentFunc: KeepBug_OnAddonCompartmentClick

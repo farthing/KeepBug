@@ -4,7 +4,16 @@ Newest state first. Read this before working on the addon.
 
 ## RESUME HERE
 
-**0.3.3 (2026-12-30): whose error it is; what fuzzing found. Dev copy installed, NOT uploaded, not pushed (the owner: no upload to CurseForge).**
+**0.3.4 (2026-12-30): loads whatever the game makes of the hook. Dev copy installed; the owner: "the test worked" (`/run error("test")`,
+`/bug`). NOT uploaded, not pushed: waiting for the owner's word.**
+0.3.3 was broken in the game and never published: no spider, nothing caught ("i cannot find the keepbug icon anywhere"). Proof that
+Grabber.lua stopped while loading: the saved session number stayed 268 through its session. The only new thing that ran at load was
+`hooksecurefunc("seterrorhandler", ...)`, in the middle of the file. It is last and in a pcall now; when the game refuses it, the
+reason is in `KeepBugDB.hookProblem` (NOT looked at yet: it is written at the next reload) and unnamed functions in front count as
+others' handlers. The stand-in game allowed the hook, so tests and fuzzing saw nothing: **anything new that runs at load goes last or
+in a pcall, and is seen in the game before it is called done.**
+
+**0.3.3 (2026-12-30): whose error it is; what fuzzing found.**
 The owner's list had KeepUI's and the game's own errors under "!KeepBug". Two causes:
 
 - `debugstack(3)` in the handler is the handler itself, not its caller (the real stacks begin with Grabber.lua). So every error

@@ -198,6 +198,24 @@ function T.run(ns)
     eq(#G.All(), 5, "a flood is cut off")
     eq(G.Dropped(), 3, "and counted")
 
+    -- A game that won't let the setting of error handlers be hooked: all the rest works (0.3.3 didn't load)
+    local hook = hooksecurefunc
+    hooksecurefunc = function(target, ...)
+        if target == "seterrorhandler" then error("can't be hooked") end
+        return hook(target, ...)
+    end
+    KeepBugDB.errors = {}
+    ns = Stub.reload()
+    G = ns.Grabber
+    check(G.hookProblem and KeepBugDB.hookProblem and G.Session() == KeepBugDB.session, "no hook: loaded all the same, and the reason is kept")
+    check(KeepBugMinimapButton ~= nil, "with the spider on the minimap")
+    ours = G.Handler
+    seterrorhandler(function() end) -- (somebody else's, in front)
+    eq(Caught("behind strangers", HANDLERS, "[C]: ?", MICRO).addon, "Blizzard_MicroMenu", "whose error it is, without the hook")
+    eq(Caught("told by an addon", HANDLERS, "[C]: in function 'pcall'", "[Interface/AddOns/KeepUI/Core/Init.lua]:30: in function 'Fault'", MICRO).addon,
+        "KeepUI", "and one an addon reports itself")
+    hooksecurefunc = hook
+
     -- With BugGrabber installed, KeepBug leaves the handler alone
     BugGrabber = {}
     Stub.chat = {}

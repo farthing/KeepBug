@@ -144,6 +144,8 @@ end
 -- pcalls round them, and the game's own call into the first handler ("[C]: ?"), which is the last
 -- of them. An addon that hands over a failure itself has no such call: its own line ends it.
 local function Passing(stack)
+    -- (the game wouldn't tell who sets a handler, and somebody has: their functions have no name)
+    local guess = Grabber.hookProblem ~= nil and not Grabber.Holding()
     local count, total = 0, 0
     local done = false
     for line in stack:gmatch("[^\n]+") do
@@ -152,7 +154,7 @@ local function Passing(stack)
             local file = FileOf(line)
             if line:find("^%[C%]: %?") then
                 count, done = total, true
-            elseif (file and handlerFiles[file]) or line:find("^%[C%]: in function .x?pcall")
+            elseif (file and (handlerFiles[file] or (guess and line:find("in function <", 1, true)))) or line:find("^%[C%]: in function .x?pcall")
                 or line:find("^[%[%(]tail call") then
                 count = total
             else
@@ -191,9 +193,6 @@ local IsLoaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
 Grabber.idle = (BugGrabber ~= nil) or (IsLoaded and IsLoaded("!BugGrabber")) or false
 if not Grabber.idle and seterrorhandler then
     seterrorhandler(Handler)
-    if hooksecurefunc and debugstack then
-        hooksecurefunc("seterrorhandler", function() pcall(NoteHandler) end)
-    end
 end
 
 -- Whether KeepBug holds the game's error handler right now
@@ -266,7 +265,9 @@ events:SetScript("OnEvent", function(_, event, a, b)
         if a ~= ADDON then return end
         KeepBugDB = type(KeepBugDB) == "table" and KeepBugDB or {}
         db = KeepBugDB
-        db.errors = Sound(db.errors)
+        local ok, sound = pcall(Sound, db.errors)
+        db.errors = ok and sound or {}
+        db.hookProblem = Grabber.hookProblem
         db.session = (tonumber(db.session) or 0) + 1
         session = db.session
         for _, entry in ipairs(pending) do
@@ -293,3 +294,12 @@ events:SetScript("OnEvent", function(_, event, a, b)
         Grabber.Record("warning", Text(b) or Text(a))
     end
 end)
+
+-- Last in the file and guarded: whatever the game makes of it, KeepBug itself is loaded by now (0.3.3 did
+-- this first thing, and nothing after it was there)
+if not Grabber.idle and seterrorhandler and debugstack then
+    local ok, why = pcall(function()
+        hooksecurefunc("seterrorhandler", function() pcall(NoteHandler) end)
+    end)
+    if not ok then Grabber.hookProblem = Text(why) or "?" end
+end

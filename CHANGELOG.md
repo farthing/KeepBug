@@ -3,7 +3,7 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --notes` prints it for the site's form).
 
-## 0.3.3
+## 0.3.4
 
 - **Errors are listed under the right addon.** Many were listed under "!KeepBug" itself. The
   stack and the locals now start at the code that failed, also when another addon has put an
