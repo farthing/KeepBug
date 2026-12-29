@@ -34,13 +34,15 @@ function F.run(load, seed, steps)
         local results = { plainCall(fn, ...) }
         if not results[1] and not quiet then
             local why = plainText(results[2])
-            if why:find("^[%w]+%.lua:") and not why:find("fuzz%.lua") and not why:find("Library") then
+            if why:find("^[%w]+%.lua:") and not why:find("fuzz%.lua") and not why:find("Library")
+                and not why:find("seterrorhandler is forbidden for hooking", 1, true) then -- (expected on Forever, and handled)
                 Rule(false, "fails unseen: " .. why:sub(1, 110))
             end
         end
         return unpack(results, 1, table.maxn(results))
     end
 
+    Stub.hookAll = seed % 2 == 0
     local ns = load()
     local G, Sack
     local function Fresh(new) ns = new; G, Sack = ns.Grabber, ns.Sack end
@@ -189,7 +191,8 @@ function F.run(load, seed, steps)
             local name = Any({ "Alpha", "Beta", "Delta", "Epsilon" })
             for _, other in ipairs(wrappers) do if other == name then return end end
             Stub.stack = "[Interface/AddOns/!KeepBug/Grabber.lua]:9: in function <x>\n[C]: in function 'seterrorhandler'\n[Interface/AddOns/" .. name .. "/Handler.lua]:4: in main chunk"
-            seterrorhandler(geterrorhandler())
+            local before = geterrorhandler()
+            seterrorhandler(function(message) return before(message) end)
             Stub.stack = nil
             wrappers[#wrappers + 1] = name
         end,

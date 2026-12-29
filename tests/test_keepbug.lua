@@ -9,6 +9,9 @@ local function Said(text)
     return false
 end
 
+-- (first a client that allows the hook; Forever, which doesn't, further down)
+function T.before() Stub.hookAll = true end
+
 function T.run(ns)
     local check = Stub.check
     local function eq(a, b, what) check(a == b, what .. ": " .. tostring(a) .. " ~= " .. tostring(b)) end
@@ -199,11 +202,7 @@ function T.run(ns)
     eq(G.Dropped(), 3, "and counted")
 
     -- A game that won't let the setting of error handlers be hooked: all the rest works (0.3.3 didn't load)
-    local hook = hooksecurefunc
-    hooksecurefunc = function(target, ...)
-        if target == "seterrorhandler" then error("can't be hooked") end
-        return hook(target, ...)
-    end
+    Stub.hookAll = nil
     KeepBugDB.errors = {}
     ns = Stub.reload()
     G = ns.Grabber
@@ -214,7 +213,6 @@ function T.run(ns)
     eq(Caught("behind strangers", HANDLERS, "[C]: ?", MICRO).addon, "Blizzard_MicroMenu", "whose error it is, without the hook")
     eq(Caught("told by an addon", HANDLERS, "[C]: in function 'pcall'", "[Interface/AddOns/KeepUI/Core/Init.lua]:30: in function 'Fault'", MICRO).addon,
         "KeepUI", "and one an addon reports itself")
-    hooksecurefunc = hook
 
     -- With BugGrabber installed, KeepBug leaves the handler alone
     BugGrabber = {}

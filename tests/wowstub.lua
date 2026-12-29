@@ -511,6 +511,8 @@ end
 
 function hooksecurefunc(target, name, fn)
     if type(target) == "string" then target, name, fn = _G, target, name end
+    -- (Forever, 2026-12-30: "hooksecurefunc(): seterrorhandler is forbidden for hooking"; Stub.hookAll: a client that allows it)
+    if target == _G and name == "seterrorhandler" and not Stub.hookAll then error("hooksecurefunc(): seterrorhandler is forbidden for hooking") end
     local old = target[name]
     target[name] = function(...)
         local a, b, c = old(...)
