@@ -1,7 +1,17 @@
 # Publishing KeepBug
 
-**State 2026-12-27: public on GitHub, submitted to CurseForge (project 1907532), waiting for a moderator.**
+**State 2026-12-30: public on GitHub, on CurseForge (project 1907532) 0.3.2 and 0.3.4 wait for a moderator.**
 Keepnet's and Keepbag's `PUBLISHING.md` have the site's quirks and how its forms are filled in; only KeepBug's own is here.
+
+## 0.3.4 (2026-12-30)
+
+The owner: "push away", after trying it in the game. Pushed to GitHub (main, tag v0.3.4) and uploaded as the second file, "KeepBug 0.3.4":
+release, 1.60.1 only, published automatically once approved. 0.3.2 was still "Under Review"; the site takes a new file all the same.
+**The last version on CurseForge is now 0.3.4; next: `release.py --notes --since 0.3.4`.**
+
+- The upload form's editor is no longer TinyMCE: the changelog goes in as a `paste` event with `text/html` on the visible
+  `[contenteditable]`. The file field trick (Keepnet's PUBLISHING.md) still works.
+- Cloudflare may ask "Verify you are human" when the page is opened: the owner does that.
 
 ## 0.3.2, the first version (2026-12-27)
 
@@ -13,7 +23,6 @@ The owner: "go ahead with everything" (GitHub public, then CurseForge for Foreve
   approved): logo, category Development Tools, comments OFF, MIT, third-party distribution allowed, source tab set.
 - **File "KeepBug 0.3.2"**: release, 1.60.1 only, published automatically once approved; status "Under Review". The zip carries
   `## X-Curse-Project-ID`; tag v0.3.2 was made just before that line went in, so the tag lacks it.
-  **Next: `release.py --notes --since 0.3.2`.**
 - **Gallery:** four pictures, all featured, in the order below, titles read back after a reload.
 - **"Also by me"** on all four addons' pages and READMEs names the other three (the owner: "and every addon, cross references
   the others yes?").

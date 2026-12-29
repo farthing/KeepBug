@@ -5,7 +5,7 @@ Newest state first. Read this before working on the addon.
 ## RESUME HERE
 
 **0.3.4 (2026-12-30): loads whatever the game makes of the hook. Dev copy installed; the owner: "the test worked" (`/run error("test")`,
-`/bug`). NOT uploaded, not pushed: waiting for the owner's word.**
+`/bug`). On GitHub and uploaded to CurseForge the same day (PUBLISHING.md).**
 0.3.3 was broken in the game and never published: no spider, nothing caught ("i cannot find the keepbug icon anywhere"). Proof that
 Grabber.lua stopped while loading: the saved session number stayed 268 through its session. The only new thing that ran at load was
 `hooksecurefunc("seterrorhandler", ...)`, in the middle of the file. It is last and in a pcall now; when the game refuses it, the
