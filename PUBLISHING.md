@@ -1,6 +1,6 @@
 # Publishing KeepBug
 
-**State 2026-12-30: public on GitHub, on CurseForge (project 1907532) 0.3.2 and 0.3.4 wait for a moderator.**
+**State 2027-01-01: public on GitHub, and APPROVED on CurseForge (project 1907532); 0.3.4 is the latest release there.**
 Keepnet's and Keepbag's `PUBLISHING.md` have the site's quirks and how its forms are filled in; only KeepBug's own is here.
 
 ## 0.3.4 (2026-12-30)
@@ -54,6 +54,6 @@ The owner: "go ahead with everything" (GitHub public, then CurseForge for Foreve
 
 1. The issues link, to https://github.com/farthing/KeepBug/issues: NOT SET YET. The Issues tab only leads to the old site
    (`legacy.curseforge.com/wow/addons/keepbug/settings/issues`), which the automated browser may not open, so the owner sets it
-   by hand. Not known: whether the old site takes it before approval. The description links the issues page meanwhile.
-2. Once approved: check the public page, the picture order, and that the links from the other three pages open.
+   by hand. The project is approved now, so it should take it. The description links the issues page meanwhile.
+2. (Done 2027-01-01: the public page opens, the four pictures are in the right order, and all four addons' pages open.)
 3. The Classic clients have not been tried: tick only Forever until one has.

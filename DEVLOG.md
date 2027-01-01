@@ -37,7 +37,7 @@ are that code's own; Select all while an error repeats.
 CurseForge pictures: 1. the list with an error open, 2. the spider blue and red (Clear all in the demo turns it blue), 3. the text
 selected for copying, 4. locals shown. The examples stand in for the real list and are never saved; real errors are still caught
 behind them. All four are taken (`media\screens`). **Public on GitHub and submitted to CurseForge (project 1907532) the same day**, waiting for a
-moderator: see `PUBLISHING.md`, also for what is left to do once it is approved. Further uploads wait for the owner's word.
+moderator (approved, seen 2027-01-01): see `PUBLISHING.md`, also for what is left to do. Further uploads wait for the owner's word.
 
 **0.3.1 (2026-12-15): the window is sized with the right mouse button; the spider at
 128 x 128. Sizing seen by the owner 2026-12-27: "sizing also works".** The owner: "alllllll
