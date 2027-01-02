@@ -3,6 +3,22 @@
 **State 2027-01-01: public on GitHub, and APPROVED on CurseForge (project 1907532); 0.3.4 is the latest release there.**
 Keepnet's and Keepbag's `PUBLISHING.md` have the site's quirks and how its forms are filled in; only KeepBug's own is here.
 
+## Comments switched on (2027-01-03)
+
+The owner, after a comment of their own on another addon's page got that addon's fault found: "maybe turn on comments in
+curseforge for all addons", and "go ahead please" once told that it reverses the GitHub-only rule.
+
+- **"Allow Comments" is ticked** (General tab) on all four projects: Keepnet, Keepbag, KeepBug and Keepglow. Read back
+  after a reload; "Unlisted project" is unticked on each.
+- **Description:** one paragraph added under "Found a problem? Got an idea?": "Comments are open on this page as well, for questions and feedback. Bugs are better as a GitHub issue, so they don't get lost." Typed into the editor
+  by hand (a click at the end of the paragraph, End, Enter, then the text): Save was enabled at once, "Changes saved
+  successfully", read back after a reload. `media/curseforge-description.html` has the same line.
+- Bugs still go to GitHub issues. A new comment shows under the bell in the authors console. The public pages stood behind
+  Cloudflare's "verify you are human" check that day, which the automated browser can't pass: the owner does that.
+- **Learned about the site:** the browser window changed size between two rounds of clicks, and clicks by position then
+  landed on "Unlisted project" instead of "Allow Comments". Nothing was saved (the Save click missed as well). Click a
+  tick box from a fresh picture or by its ref, and look at the form before Save.
+
 ## 0.3.4 (2026-12-30)
 
 The owner: "push away", after trying it in the game. Pushed to GitHub (main, tag v0.3.4) and uploaded as the second file, "KeepBug 0.3.4":
@@ -20,7 +36,7 @@ The owner: "go ahead with everything" (GitHub public, then CurseForge for Foreve
 - **Checked first:** all tracked files and all commits for private details: nothing found.
 - **GitHub:** https://github.com/farthing/KeepBug, public, whole history and tags, issues on, wiki off.
 - **CurseForge project 1907532**, slug `keepbug` (https://www.curseforge.com/wow/addons/keepbug, not visible to others until
-  approved): logo, category Development Tools, comments OFF, MIT, third-party distribution allowed, source tab set.
+  approved): logo, category Development Tools, comments OFF (on since 2027-01-03), MIT, third-party distribution allowed, source tab set.
 - **File "KeepBug 0.3.2"**: release, 1.60.1 only, published automatically once approved; status "Under Review". The zip carries
   `## X-Curse-Project-ID`; tag v0.3.2 was made just before that line went in, so the tag lacks it.
 - **Gallery:** four pictures, all featured, in the order below, titles read back after a reload.
