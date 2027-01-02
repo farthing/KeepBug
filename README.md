@@ -5,7 +5,7 @@ An error catcher and an error list in one small addon for World of Warcraft.
 - **Catches from the first moment.** Its folder is `!KeepBug`, so the game loads it before
   every other addon: errors other addons make while they load are caught too.
 - **What it catches:** Lua errors in any addon, actions the game blocked or forbade an addon
-  or a macro, and the game's own Lua warnings. The same error again is counted, not listed
+  or a macro (also those it only mentions in chat), and the game's own Lua warnings. The same error again is counted, not listed
   twice.
 - **A spider on the minimap.** Blue while this session has caught nothing, **red** from the
   first thing caught. Left click opens the list, right click asks whether to forget every

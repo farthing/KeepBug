@@ -185,6 +185,22 @@ function F.run(load, seed, steps)
             Rule(ok, "a click fails: " .. plainText(why):sub(1, 110))
         end,
         function() step = "time"; Stub.advance(R(0, 30)) end,
+        function() -- a blocked action the game tells only in chat
+            local stack, locals = debugstack, debuglocals
+            local mine = "[Interface/AddOns/!KeepBug/Grabber.lua]:9: in function <x>"
+            local lines = { mine, "[C]: in function 'pcall'", mine, "[C]: in function 'DisplayInterfaceActionBlockedMessage'" }
+            if R(2) == 1 then lines[#lines + 1] = "[Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua]:856: in function <y>" end
+            if R(2) == 1 then lines[#lines + 1] = "[Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua]:900: in function '" .. Any({ "ShowUIPanel", "HideUIPanel" }) .. "'" end
+            for _, line in ipairs((Callers())) do lines[#lines + 1] = line end
+            local how = R(5)
+            debugstack = function(level) if how == 1 then error("no stack") elseif how == 2 then return Secret() end return table.concat(lines, "\n", level or 1) .. "\n" end
+            debuglocals = function() if how == 3 then error("no locals") elseif how == 4 then return Secret() end return Any({ "", "frame = UIParent {\n}", "frame = nil", "frame = <unnamed> {" }) end
+            issecurevariable = Any({ false, function() return true end, function() return false, Odd() end, function() error("no") end }) or nil
+            quiet = true
+            Catch("blocked, told only in chat, " .. how, DisplayInterfaceActionBlockedMessage)
+            quiet = false
+            debugstack, debuglocals, issecurevariable = stack, locals, nil
+        end,
         function() -- another addon puts its handler in front
             if #wrappers >= 3 then return end
             step = "another handler"
@@ -217,7 +233,7 @@ function F.run(load, seed, steps)
             if R(4) == 1 then G.MAX_SESSION = R(3, 20) end
         end,
     }
-    local WEIGHTS = { 1, 1, 1, 1, 2, 3, 4, 5, 6, 6, 7, 7, 7, 7, 8, 9, 10 }
+    local WEIGHTS = { 1, 1, 1, 1, 2, 3, 4, 5, 6, 6, 7, 7, 7, 7, 8, 9, 10, 11, 11 }
     for _ = 1, steps do
         if STEPS[Any(WEIGHTS)]() == "stop" then break end
         -- The rules

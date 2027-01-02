@@ -214,6 +214,56 @@ function T.run(ns)
     eq(Caught("told by an addon", HANDLERS, "[C]: in function 'pcall'", "[Interface/AddOns/KeepUI/Core/Init.lua]:30: in function 'Fault'", MICRO).addon,
         "KeepUI", "and one an addon reports itself")
 
+    -- A blocked action the game tells only in chat: a window opened or closed in combat (0.3.5)
+    local stack, locals = debugstack, debuglocals
+    local MINE = "[Interface/AddOns/!KeepBug/Grabber.lua]:9: in function <x>"
+    local PANEL = "[Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua]:"
+    local function Blocked(...)
+        local lines = { MINE, "[C]: in function 'pcall'", MINE, "[C]: in function 'pcall'", MINE, "[C]: in function 'DisplayInterfaceActionBlockedMessage'", ... }
+        debugstack = function(level) return table.concat(lines, "\n", level or 1) .. "\n" end
+        -- (asked from two calls further in than the stack)
+        debuglocals = function(level) return lines[level - 2] and lines[level - 2]:find("UIPanel'") and "frame = CharacterFrame {\n 0 = <userdata>\n}\n" or "other = 1" end
+        local before = #G.All()
+        DisplayInterfaceActionBlockedMessage()
+        debugstack, debuglocals = stack, locals
+        return G.All()[#G.All()], #G.All() - before
+    end
+    local KEY = "[Interface/AddOns/Blizzard_GameMenuEsc/Blizzard_GameMenuEsc.lua]:110: in function 'ToggleGameMenu'"
+    CharacterFrame = { selectedTab = 1, fine = 2 }
+    HideUIPanel = function() end
+    issecurevariable = function(a, b)
+        if a == CharacterFrame and b == "selectedTab" then return false, "SomeBars" end
+        if a == "HideUIPanel" then return false, "SomeHooks" end
+        return true
+    end
+    local entry, more = Blocked(PANEL .. "856: in function <y>", PANEL .. "932: in function 'HideUIPanel'", KEY)
+    eq(more, 1, "a refusal told only in chat is caught")
+    eq(entry.kind, "blocked", "as a blocked action")
+    check(entry.message:find("An addon the game doesn't name was blocked from closing CharacterFrame in combat", 1, true), "what was being done: " .. entry.message)
+    check(entry.stack:find(PANEL .. "856", 1, true) == 1, "the stack starts in the game's own code: " .. entry.stack)
+    check(entry.locals:find("CharacterFrame.selectedTab: SomeBars", 1, true) and entry.locals:find("HideUIPanel: SomeHooks", 1, true)
+        and not entry.locals:find("fine", 1, true), "what addons wrote of it: " .. entry.locals)
+    entry, more = Blocked(PANEL .. "856: in function <y>", PANEL .. "932: in function 'HideUIPanel'", KEY)
+    check(more == 0 and entry.count == 2, "again: counted, though the game's line comes only once")
+    entry = Blocked(PANEL .. "856: in function <y>", PANEL .. "890: in function 'ShowUIPanel'", "[Interface/AddOns/SomeMap/Map.lua]:5: in function 'Open'", KEY)
+    check(entry.addon == "SomeMap" and entry.message:find("SomeMap was blocked from opening CharacterFrame", 1, true), "an addon in the chain is named: " .. entry.message)
+    entry, more = Blocked("[Interface/AddOns/Blizzard_Game/Mainline/EventImplementation.lua]:377: in function 'HandleActionBlocked'")
+    eq(more, 0, "one that came as an event isn't listed twice")
+    entry = Blocked("[Interface/AddOns/Blizzard_GamepadSmartNavigation/SecureHelper.lua]:77: in function <z>")
+    check(entry.message:find("an interface action", 1, true), "the controller's: " .. entry.message)
+    CharacterFrame, HideUIPanel, issecurevariable = nil, nil, nil
+    check(KeepBugDB.blockedProblem == nil, "the hook was taken")
+    -- A client that refuses this hook too: loaded all the same, and the reason is kept
+    local hook = hooksecurefunc
+    hooksecurefunc = function(name, ...)
+        if name == "DisplayInterfaceActionBlockedMessage" then error("forbidden for hooking") end
+        return hook(name, ...)
+    end
+    ns = Stub.reload()
+    hooksecurefunc = hook
+    G = ns.Grabber
+    check(KeepBugMinimapButton and G.Session() == KeepBugDB.session and KeepBugDB.blockedProblem:find("forbidden"), "the hook refused: said, and the rest works")
+
     -- With BugGrabber installed, KeepBug leaves the handler alone
     BugGrabber = {}
     Stub.chat = {}

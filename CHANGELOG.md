@@ -3,6 +3,13 @@
 What changed for players, newest first. The section for a version becomes the changelog of
 its file on CurseForge (`tools\release.py --notes` prints it for the site's form).
 
+## 0.3.5
+
+- **Catches "Interface action failed because of an AddOn" when it only shows up in chat.** When an addon gets
+  in the way of opening or closing one of the game's windows in combat, the game prints that
+  line but tells addons nothing, so it was missing from the list. It is listed now, with the window
+  and the calls that led to it, and the addon's name when it can be told.
+
 ## 0.3.4
 
 - **Errors are listed under the right addon.** Many were listed under "!KeepBug" itself. The

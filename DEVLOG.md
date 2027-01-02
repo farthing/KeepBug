@@ -4,6 +4,20 @@ Newest state first. Read this before working on the addon.
 
 ## RESUME HERE
 
+**0.3.5 (2027-01-02): the blocked action the game tells only in chat. Dev copy installed, NOT yet seen in the game; not on CurseForge.**
+The owner: a message in chat, "interface action failed because of an addon", and KeepBug caught nothing. Found in the game's source: in combat
+`ShowUIPanel` and `HideUIPanel` stop when any addon code is in the chain (`CheckProtectedFunctionsAllowed`, UIParentPanelManager.lua), and
+print that line by calling `DisplayInterfaceActionBlockedMessage` themselves: no ADDON_ACTION_BLOCKED, so nothing to hear. The controller's
+navigation (Blizzard_GamepadSmartNavigation) does the same. The line comes once per load of the interface, however often it happens.
+
+- `Refused` (Grabber.lua) follows that function: what was being opened or closed, the stack, and an addon in the chain by name.
+  With none there, `Marks` lists which of the things such a call reads were written by addons, in front of the locals. That is
+  evidence to read, not a verdict: no addon is blamed for it.
+- The game's answer to the blocked events prints the same line (EventImplementation.lua): those are left out, KeepBug has them already.
+- If Forever refuses this hook too, the reason is in `KeepBugDB.blockedProblem` (nil: it was taken).
+- **To see in the game:** after a `/reload`, `blockedProblem` is nil in the saved file; the next such line in chat turns the spider red.
+  Which addon caused the owner's message is NOT known: nothing of it was kept.
+
 **0.3.4 (2026-12-30): loads whatever the game makes of the hook. Dev copy installed; the owner: "the test worked" (`/run error("test")`,
 `/bug`). On GitHub and uploaded to CurseForge the same day (PUBLISHING.md).**
 0.3.3 was broken in the game and never published: no spider, nothing caught ("i cannot find the keepbug icon anywhere"). Proof that

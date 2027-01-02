@@ -427,6 +427,12 @@ Stub.errorHandler = GameErrorHandler
 function geterrorhandler() return Stub.errorHandler end
 function seterrorhandler(fn) Stub.errorHandler = fn end
 function Stub.resetErrorHandler() Stub.errorHandler = GameErrorHandler end
+-- The line in chat about a blocked action (Forever: Blizzard_ChatFrameBase\Mainline\ChatFrameUtilOverrides.lua): once per load
+function DisplayInterfaceActionBlockedMessage()
+    if Stub.toldBlocked then return end
+    Stub.toldBlocked = true
+    table.insert(Stub.chat, "Interface action failed because of an AddOn")
+end
 -- Stub.errorCallers (a list of lines): the calls above KeepBug's error handler, nearest first. Then the level counts,
 -- as in the game: 1 is who asks, inside the handler's pcall (2), 3 the handler itself.
 local function Level(level)
@@ -1484,7 +1490,10 @@ for _, name in ipairs({ "ToggleAllBags", "OpenAllBags", "CloseAllBags", "ToggleB
     GAME_FUNCTIONS[name] = _G[name]
 end
 
+GAME_FUNCTIONS.DisplayInterfaceActionBlockedMessage = DisplayInterfaceActionBlockedMessage
+
 function Stub.reload()
+    Stub.toldBlocked = nil
     Stub.fire("PLAYER_LOGOUT")
     for name, fn in pairs(GAME_FUNCTIONS) do _G[name] = fn end
     Stub.frames = { UIParent, WorldFrame, GameTooltip, Minimap, BagsBar, MerchantFrame }

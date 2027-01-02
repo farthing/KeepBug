@@ -14,6 +14,9 @@
 --                a protected frame touched in combat, mostly) or from a macro
 --   "forbidden"  the same, for calls addons may never make (ADDON_ACTION_FORBIDDEN; on
 --                Forever: the combat log, the clipboard ...)
+--                Also the blocked actions the game tells only in chat ("Interface action failed
+--                because of an AddOn") and sends no event for: a game window opened or closed in
+--                combat with addon code somewhere in the chain (Refused, below)
 --   "warning"    a Lua warning from the game (LUA_WARNING)
 -- The same error again in one session is counted, not stored again. Each load of the
 -- interface is a session (numbered); the newest MAX_SAVED errors are kept between sessions.
@@ -267,7 +270,7 @@ events:SetScript("OnEvent", function(_, event, a, b)
         db = KeepBugDB
         local ok, sound = pcall(Sound, db.errors)
         db.errors = ok and sound or {}
-        db.hookProblem = Grabber.hookProblem
+        db.hookProblem, db.blockedProblem = Grabber.hookProblem, Grabber.blockedProblem
         db.session = (tonumber(db.session) or 0) + 1
         session = db.session
         for _, entry in ipairs(pending) do
@@ -295,6 +298,87 @@ events:SetScript("OnEvent", function(_, event, a, b)
     end
 end)
 
+-- ---------------------------------------------------------------------------------------------
+-- "Interface action failed because of an AddOn" in chat, and no event (0.3.5). In combat the game lets no
+-- addon code open or close its windows: ShowUIPanel and HideUIPanel print that line and stop
+-- (UIParentPanelManager.lua, CheckProtectedFunctionsAllowed), and the controller's navigation does the same.
+-- The line comes once per load of the interface, the refusals go on. So the function that prints it is followed.
+--
+-- The game names nobody here. An addon in the chain of calls is named; when there is none, something the game's
+-- own code read was written by an addon: what can be found of that goes in front of the locals.
+-- ---------------------------------------------------------------------------------------------
+local CHAIN = { "ToggleGameMenu", "CloseAllWindows", "CloseWindows", "CloseAllBags", "CloseBackpack", "CloseBag", "ShowUIPanel",
+    "HideUIPanel", "UpdateUIPanelPositions", "FRAME_THAT_OPENED_BAGS", "UIPanelWindows" }
+local MAX_MARKS = 40
+
+-- What addons have written of all that such a call reads: "name: addon", a line each
+local function Marks(stack, window)
+    local lines, done = {}, {}
+    local function Ask(label, ...)
+        if done[label] or #lines >= MAX_MARKS then return end
+        done[label] = true
+        local secure, addon = issecurevariable(...)
+        if not secure then lines[#lines + 1] = label .. ": " .. (Text(addon) or "?") end
+    end
+    local function Fields(name)
+        local frame = _G[name]
+        if type(frame) ~= "table" then return end
+        for key in pairs(frame) do
+            if not Hidden(key) and type(key) == "string" then Ask(name .. "." .. key, frame, key) end
+        end
+    end
+    for name in stack:gmatch("in function '([%a_][%w_]*)'") do
+        if rawget(_G, name) ~= nil then Ask(name, name) end
+    end
+    for _, name in ipairs(CHAIN) do Ask(name, name) end
+    if window then
+        Ask(window, window)
+        pcall(Fields, window)
+    end
+    pcall(Fields, "ContainerFrameCombinedBags")
+    for i = 1, NUM_CONTAINER_FRAMES or 13 do pcall(Fields, "ContainerFrame" .. i) end
+    return table.concat(lines, "\n")
+end
+
+local function Refused()
+    local stack, window, doing, locals, addon
+    pcall(function()
+        -- (one line is one level, for debuglocals too: 1 is this function)
+        local all = debugstack(1, 60, 0)
+        if Hidden(all) then return end
+        local lines, level = {}, 0
+        for line in all:gmatch("[^\n]+") do
+            level = level + 1
+            local file = FileOf(line)
+            -- (KeepBug's own calls and the game's into them come first)
+            if #lines > 0 or (file and not file:find("!KeepBug", 1, true)) then
+                lines[#lines + 1] = line
+                local panel = line:match("in function '(%a+)UIPanel'")
+                if not doing and (panel == "Show" or panel == "Hide") then
+                    doing = panel == "Show" and "opening" or "closing"
+                    pcall(function() -- (two levels further in)
+                        local found = debuglocals(level + 2)
+                        if not Hidden(found) then window = found:match("frame = ([%a_][%w_]*) {") end
+                    end)
+                end
+                local name = file and file:match("AddOns[/\\]([^/\\]+)")
+                if name and not addon and not name:find("^Blizzard_") then addon = name end
+            end
+        end
+        if #lines > 0 then stack = Text(table.concat(lines, "\n") .. "\n") end
+    end)
+    -- (the game's own answer to ADDON_ACTION_BLOCKED and its kin prints the same line: KeepBug has those already)
+    if stack and (stack:find("EventImplementation.lua", 1, true) or stack:find("UIParent_OnEvent", 1, true)) then return end
+    if issecurevariable then
+        pcall(function()
+            local marks = Marks(stack or "", window)
+            locals = marks ~= "" and "Written by addons (not all of it matters):\n" .. Text(marks) or nil
+        end)
+    end
+    Grabber.Record("blocked", string.format("%s was blocked from %s in combat (the game says so only in chat)", addon or "An addon the game doesn't name",
+        doing and (doing .. " " .. (window or "a window")) or "an interface action"), stack, locals, addon)
+end
+
 -- Last in the file and guarded: whatever the game makes of it, KeepBug itself is loaded by now (0.3.3 did
 -- this first thing, and nothing after it was there)
 if not Grabber.idle and seterrorhandler and debugstack then
@@ -302,4 +386,11 @@ if not Grabber.idle and seterrorhandler and debugstack then
         hooksecurefunc("seterrorhandler", function() pcall(NoteHandler) end)
     end)
     if not ok then Grabber.hookProblem = Text(why) or "?" end
+end
+
+do
+    local ok, why = pcall(function()
+        hooksecurefunc("DisplayInterfaceActionBlockedMessage", function() pcall(Refused) end)
+    end)
+    if not ok then Grabber.blockedProblem = Text(why) or "?" end
 end
